@@ -1,0 +1,1243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>BCI-FES Hand Rehabilitation System</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Raleway:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg-deep: #020510;
+    --bg-mid: #060c1a;
+    --bg-card: rgba(8,18,40,0.85);
+    --accent-blue: #00c8ff;
+    --accent-cyan: #00ffe0;
+    --accent-green: #39ff83;
+    --accent-purple: #7c5cfc;
+    --glow-blue: 0 0 18px rgba(0,200,255,0.55);
+    --glow-cyan: 0 0 16px rgba(0,255,224,0.45);
+    --glow-green: 0 0 16px rgba(57,255,131,0.45);
+    --text-primary: #e8f4ff;
+    --text-secondary: #8aafd4;
+    --border-glow: 1px solid rgba(0,200,255,0.22);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg-deep);
+    color: var(--text-primary);
+    font-family: 'Raleway', sans-serif;
+    overflow-x: hidden;
+  }
+
+  /* ─── SCROLLBAR ─── */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: var(--bg-deep); }
+  ::-webkit-scrollbar-thumb { background: var(--accent-blue); border-radius:3px; }
+
+  /* ─── NAV ─── */
+  nav {
+    position: fixed; top:0; left:0; right:0; z-index:100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 60px;
+    background: rgba(2,5,16,0.8);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid rgba(0,200,255,0.12);
+  }
+  .nav-logo {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.78rem;
+    font-weight:700;
+    color: var(--accent-blue);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+  }
+  .nav-links { display:flex; gap:36px; }
+  .nav-links a {
+    font-size: 0.76rem;
+    font-weight:500;
+    color: var(--text-secondary);
+    text-decoration:none;
+    letter-spacing:1.5px;
+    text-transform: uppercase;
+    transition: color 0.3s;
+  }
+  .nav-links a:hover { color: var(--accent-cyan); }
+
+  /* ─── HERO ─── */
+  #hero {
+    position: relative;
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+
+  #neural-canvas {
+    position: absolute; inset:0;
+    width:100%; height:100%;
+    opacity: 0.55;
+  }
+
+  .hero-content {
+    position: relative; z-index:2;
+    text-align: center;
+    padding: 0 20px;
+    max-width: 880px;
+    animation: heroFadeIn 1.4s ease forwards;
+  }
+  @keyframes heroFadeIn {
+    from { opacity:0; transform: translateY(40px); }
+    to { opacity:1; transform: translateY(0); }
+  }
+  .hero-badge {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size:0.68rem;
+    letter-spacing:3px;
+    color: var(--accent-cyan);
+    border: 1px solid rgba(0,255,224,0.35);
+    padding: 6px 18px;
+    border-radius:30px;
+    margin-bottom: 32px;
+    background: rgba(0,255,224,0.06);
+  }
+  .hero-title {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(1.8rem, 4vw, 3.2rem);
+    font-weight: 900;
+    line-height: 1.2;
+    margin-bottom: 24px;
+    background: linear-gradient(135deg, #ffffff 0%, var(--accent-blue) 50%, var(--accent-cyan) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hero-subtitle {
+    font-size: 1.05rem;
+    font-weight: 300;
+    color: var(--text-secondary);
+    line-height: 1.8;
+    max-width: 680px;
+    margin: 0 auto 44px;
+  }
+  .hero-cta {
+    display: inline-flex; gap:16px; flex-wrap:wrap; justify-content:center;
+  }
+  .btn-primary {
+    padding: 14px 38px;
+    background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+    color: #020510;
+    font-family: 'Orbitron', monospace;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    border-radius: 4px;
+    cursor: pointer;
+    border: none;
+    text-decoration:none;
+    transition: box-shadow 0.3s, transform 0.2s;
+    box-shadow: 0 0 24px rgba(0,200,255,0.4);
+  }
+  .btn-primary:hover { transform:translateY(-2px); box-shadow: 0 0 40px rgba(0,200,255,0.7); }
+  .btn-outline {
+    padding: 14px 38px;
+    border: 1px solid rgba(0,200,255,0.4);
+    color: var(--accent-blue);
+    font-family: 'Orbitron', monospace;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    border-radius: 4px;
+    cursor: pointer;
+    background: transparent;
+    text-decoration:none;
+    transition: background 0.3s, box-shadow 0.3s;
+  }
+  .btn-outline:hover { background: rgba(0,200,255,0.08); box-shadow: var(--glow-blue); }
+
+  .hero-stats {
+    position: relative; z-index:2;
+    display: flex; justify-content:center; gap:60px;
+    padding: 40px 60px;
+    background: rgba(6,12,26,0.6);
+    border-top: 1px solid rgba(0,200,255,0.12);
+  }
+  .stat-item { text-align:center; }
+  .stat-num {
+    font-family:'Orbitron',monospace;
+    font-size:1.9rem; font-weight:700;
+    color: var(--accent-cyan);
+    text-shadow: var(--glow-cyan);
+    display:block;
+  }
+  .stat-label {
+    font-size:0.7rem; letter-spacing:2px; color:var(--text-secondary); text-transform:uppercase; margin-top:4px;
+  }
+
+  /* ─── EEG WAVE ─── */
+  .eeg-wave-wrapper {
+    position: absolute; bottom:110px; left:0; right:0;
+    z-index:1; opacity:0.35;
+    overflow:hidden; height:60px;
+  }
+  .eeg-svg { width:100%; height:60px; }
+
+  /* ─── SECTIONS ─── */
+  section { padding: 100px 60px; position:relative; }
+  .section-label {
+    font-family:'JetBrains Mono',monospace;
+    font-size:0.68rem;
+    letter-spacing:4px;
+    color: var(--accent-cyan);
+    text-transform:uppercase;
+    margin-bottom:12px;
+    display:block;
+  }
+  .section-title {
+    font-family:'Orbitron',monospace;
+    font-size: clamp(1.4rem,3vw,2.2rem);
+    font-weight:700;
+    margin-bottom:18px;
+    color:#ffffff;
+  }
+  .section-desc {
+    font-size:1rem; line-height:1.9;
+    color: var(--text-secondary);
+    max-width:640px;
+    font-weight:300;
+  }
+  .section-divider {
+    width:60px; height:2px;
+    background: linear-gradient(90deg, var(--accent-blue), transparent);
+    margin-bottom:50px;
+  }
+
+  /* ─── OVERVIEW ─── */
+  #overview { background: var(--bg-mid); }
+  .overview-grid {
+    display:grid; grid-template-columns:1fr 1fr; gap:60px;
+    align-items:center; margin-top:60px;
+  }
+  .overview-text p { font-size:1rem; line-height:1.9; color:var(--text-secondary); font-weight:300; margin-bottom:18px; }
+  .overview-visual {
+    position:relative;
+    background: var(--bg-card);
+    border: var(--border-glow);
+    border-radius:12px;
+    padding:40px 30px;
+    backdrop-filter:blur(10px);
+  }
+  .flow-chain {
+    display:flex; flex-direction:column; gap:0;
+  }
+  .flow-item {
+    display:flex; align-items:center; gap:20px;
+    padding: 14px 0;
+    border-bottom: 1px solid rgba(0,200,255,0.08);
+    animation: fadeSlide 0.5s ease forwards;
+    opacity:0;
+  }
+  .flow-item:last-child { border-bottom:none; }
+  @keyframes fadeSlide {
+    from { opacity:0; transform:translateX(20px); }
+    to { opacity:1; transform:translateX(0); }
+  }
+  .flow-icon {
+    width:38px; height:38px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:1rem;
+    background: rgba(0,200,255,0.1);
+    border: 1px solid rgba(0,200,255,0.3);
+    flex-shrink:0;
+    box-shadow: var(--glow-blue);
+  }
+  .flow-text {
+    font-family:'JetBrains Mono',monospace;
+    font-size:0.78rem;
+    color: var(--text-primary);
+    letter-spacing:0.5px;
+  }
+  .flow-arrow {
+    display:flex; justify-content:center;
+    color: var(--accent-blue); font-size:0.85rem; opacity:0.5;
+    padding:2px 0;
+  }
+
+  /* ─── PIPELINE ─── */
+  #pipeline { background: var(--bg-deep); }
+  .pipeline-grid {
+    display:grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px,1fr));
+    gap:24px;
+    margin-top:60px;
+  }
+  .pipeline-card {
+    background: var(--bg-card);
+    border: var(--border-glow);
+    border-radius:10px;
+    padding: 32px 28px;
+    position:relative;
+    overflow:hidden;
+    transition: transform 0.3s, box-shadow 0.3s, border-color 0.3s;
+    cursor:default;
+  }
+  .pipeline-card::before {
+    content:'';
+    position:absolute; top:0; left:0; right:0; height:2px;
+    background: linear-gradient(90deg, transparent, var(--accent-blue), transparent);
+    opacity:0;
+    transition: opacity 0.3s;
+  }
+  .pipeline-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 16px 48px rgba(0,200,255,0.15);
+    border-color: rgba(0,200,255,0.5);
+  }
+  .pipeline-card:hover::before { opacity:1; }
+  .card-step {
+    font-family:'JetBrains Mono',monospace;
+    font-size:0.62rem;
+    color:var(--accent-blue);
+    letter-spacing:3px;
+    margin-bottom:14px;
+    display:block;
+  }
+  .card-icon {
+    font-size:2rem; margin-bottom:14px; display:block;
+    filter: drop-shadow(0 0 8px rgba(0,200,255,0.5));
+  }
+  .card-title {
+    font-family:'Orbitron',monospace;
+    font-size:0.9rem; font-weight:600;
+    color:#fff;
+    margin-bottom:12px;
+    letter-spacing:0.5px;
+  }
+  .card-desc {
+    font-size:0.87rem; line-height:1.75;
+    color:var(--text-secondary); font-weight:300;
+  }
+  .card-tag {
+    display:inline-block;
+    margin-top:16px;
+    font-family:'JetBrains Mono',monospace;
+    font-size:0.6rem;
+    letter-spacing:2px;
+    padding: 4px 10px;
+    border-radius:20px;
+    background: rgba(0,255,224,0.07);
+    color:var(--accent-cyan);
+    border:1px solid rgba(0,255,224,0.2);
+  }
+  .card-number {
+    position:absolute; top:22px; right:22px;
+    font-family:'Orbitron',monospace;
+    font-size:1.8rem; font-weight:900;
+    color:rgba(0,200,255,0.08);
+    line-height:1;
+  }
+
+  /* ─── TECHNOLOGY ─── */
+  #technology { background: var(--bg-mid); }
+  .tech-grid {
+    display:grid; grid-template-columns: repeat(3,1fr); gap:32px;
+    margin-top:60px;
+  }
+  .tech-card {
+    background: var(--bg-card);
+    border-radius:10px;
+    border: var(--border-glow);
+    padding: 36px 28px;
+    position:relative;
+    overflow:hidden;
+    transition: transform 0.3s;
+  }
+  .tech-card:hover { transform:translateY(-4px); }
+  .tech-card-accent {
+    position:absolute; top:0; left:0; bottom:0; width:3px;
+    border-radius:10px 0 0 10px;
+  }
+  .accent-blue { background: linear-gradient(180deg, var(--accent-blue), transparent); }
+  .accent-green { background: linear-gradient(180deg, var(--accent-green), transparent); }
+  .accent-purple { background: linear-gradient(180deg, var(--accent-purple), transparent); }
+  .tech-header {
+    font-family:'Orbitron',monospace;
+    font-size:0.85rem; font-weight:700;
+    color:#fff; margin-bottom:8px; margin-top:12px;
+  }
+  .tech-sub {
+    font-size:0.72rem; letter-spacing:2px;
+    color:var(--accent-blue); font-family:'JetBrains Mono',monospace;
+    margin-bottom:20px;
+  }
+  .tech-list { list-style:none; }
+  .tech-list li {
+    font-size:0.87rem; color:var(--text-secondary);
+    padding:7px 0;
+    border-bottom:1px solid rgba(255,255,255,0.04);
+    display:flex; align-items:center; gap:10px;
+    font-weight:300;
+  }
+  .tech-list li::before {
+    content:'▸';
+    color:var(--accent-cyan); font-size:0.7rem; flex-shrink:0;
+  }
+
+  /* ─── STUDY DESIGN ─── */
+  #study { background: var(--bg-deep); }
+  .study-layout {
+    display:grid; grid-template-columns:1fr 1fr; gap:60px;
+    margin-top:60px; align-items:start;
+  }
+  .study-card {
+    background: var(--bg-card);
+    border: var(--border-glow);
+    border-radius:10px;
+    padding:36px 32px;
+  }
+  .study-card-title {
+    font-family:'Orbitron',monospace;
+    font-size:0.85rem; font-weight:600;
+    color:#fff; margin-bottom:24px;
+    display:flex; align-items:center; gap:10px;
+  }
+  .study-card-title span {
+    display:inline-block; width:8px; height:8px; border-radius:50%;
+    background:var(--accent-cyan); box-shadow: var(--glow-cyan);
+  }
+  .info-row {
+    display:flex; justify-content:space-between; align-items:center;
+    padding:12px 0; border-bottom:1px solid rgba(255,255,255,0.05);
+    font-size:0.86rem;
+  }
+  .info-key { color:var(--text-secondary); font-weight:300; }
+  .info-val {
+    color:var(--text-primary); font-weight:500;
+    font-family:'JetBrains Mono',monospace; font-size:0.78rem;
+  }
+  .mental-map-box {
+    background: rgba(0,200,255,0.04);
+    border: 1px solid rgba(0,200,255,0.18);
+    border-radius:8px;
+    padding:22px 20px;
+    margin-top:20px;
+    font-family:'JetBrains Mono',monospace;
+    font-size:0.72rem;
+    color:var(--accent-cyan);
+    line-height:2;
+    letter-spacing:0.5px;
+  }
+
+  /* ─── OUTCOMES ─── */
+  #outcomes { background: var(--bg-mid); }
+  .outcomes-grid {
+    display:grid; grid-template-columns: repeat(2,1fr); gap:28px;
+    margin-top:60px;
+  }
+  .outcome-card {
+    background:var(--bg-card);
+    border: var(--border-glow);
+    border-radius:10px;
+    padding:32px 28px;
+    transition:border-color 0.3s;
+  }
+  .outcome-card:hover { border-color:rgba(57,255,131,0.4); }
+  .outcome-number {
+    font-family:'Orbitron',monospace;
+    font-size:2.4rem; font-weight:900;
+    background: linear-gradient(135deg,var(--accent-blue),var(--accent-green));
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+    background-clip:text;
+    margin-bottom:8px;
+    display:block;
+  }
+  .outcome-label {
+    font-family:'Orbitron',monospace;
+    font-size:0.78rem; font-weight:600;
+    color:#fff; margin-bottom:12px;
+  }
+  .outcome-desc { font-size:0.87rem; color:var(--text-secondary); line-height:1.75; font-weight:300; }
+
+  /* ─── GLOBAL FLOW ─── */
+  #globalflow { background: var(--bg-deep); }
+  .global-flow-visual {
+    margin-top:60px;
+    background:var(--bg-card);
+    border: var(--border-glow);
+    border-radius:12px;
+    padding:50px 40px;
+    position:relative;
+    overflow:hidden;
+  }
+  .global-flow-visual::before {
+    content:'';
+    position:absolute; inset:0;
+    background: radial-gradient(ellipse at 50% 50%, rgba(0,200,255,0.05) 0%, transparent 70%);
+    pointer-events:none;
+  }
+  .gf-nodes {
+    display:flex; flex-wrap:wrap;
+    justify-content:center; align-items:center; gap:0;
+  }
+  .gf-node {
+    display:flex; flex-direction:column; align-items:center;
+    gap:6px;
+  }
+  .gf-bubble {
+    width:80px; height:80px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:1.5rem;
+    border: 2px solid rgba(0,200,255,0.35);
+    background: rgba(0,200,255,0.06);
+    box-shadow: 0 0 20px rgba(0,200,255,0.12);
+    position:relative;
+    animation: pulse 3s ease-in-out infinite;
+  }
+  .gf-bubble:nth-child(odd) { animation-delay:0.5s; }
+  @keyframes pulse {
+    0%,100% { box-shadow:0 0 20px rgba(0,200,255,0.12); }
+    50% { box-shadow:0 0 35px rgba(0,200,255,0.35); }
+  }
+  .gf-label {
+    font-family:'JetBrains Mono',monospace;
+    font-size:0.62rem; color:var(--text-secondary);
+    letter-spacing:1px; text-align:center;
+  }
+  .gf-arrow {
+    font-size:1.2rem; color:var(--accent-blue); opacity:0.5;
+    align-self:center; padding:0 4px;
+    flex-shrink:0;
+  }
+  .gf-tagline {
+    text-align:center; margin-top:36px;
+    font-size:0.9rem; color:var(--text-secondary);
+    font-style:italic; line-height:1.8;
+  }
+  .gf-tagline strong { color:var(--accent-cyan); font-style:normal; }
+
+  /* ─── TEAM ─── */
+  #team { background:var(--bg-mid); }
+  .team-card {
+    background:var(--bg-card);
+    border: var(--border-glow);
+    border-radius:10px;
+    padding:40px;
+    margin-top:60px;
+    display:flex; gap:50px; align-items:center;
+  }
+  .team-icon {
+    width:90px; height:90px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:2.5rem;
+    background:rgba(0,200,255,0.08);
+    border:2px solid rgba(0,200,255,0.3);
+    flex-shrink:0;
+    box-shadow: var(--glow-blue);
+  }
+  .team-info h3 {
+    font-family:'Orbitron',monospace;
+    font-size:1rem; font-weight:600; color:#fff; margin-bottom:6px;
+  }
+  .team-role { font-size:0.75rem; color:var(--accent-cyan); letter-spacing:2px; margin-bottom:14px; font-family:'JetBrains Mono',monospace; }
+  .team-detail { font-size:0.87rem; color:var(--text-secondary); line-height:1.8; font-weight:300; }
+  .team-members {
+    margin-top:32px;
+    display:flex; flex-wrap:wrap; gap:12px;
+  }
+  .member-chip {
+    padding:7px 16px;
+    border-radius:30px;
+    border:1px solid rgba(0,200,255,0.2);
+    font-size:0.76rem;
+    color:var(--text-secondary);
+    background:rgba(0,200,255,0.04);
+    font-family:'JetBrains Mono',monospace;
+  }
+
+  /* ─── FOOTER ─── */
+  footer {
+    background: var(--bg-deep);
+    border-top:1px solid rgba(0,200,255,0.1);
+    padding:50px 60px;
+    display:flex; align-items:center; justify-content:space-between;
+    flex-wrap:wrap; gap:24px;
+  }
+  .footer-logo {
+    font-family:'Orbitron',monospace;
+    font-size:0.72rem; letter-spacing:3px; color:var(--accent-blue);
+  }
+  .footer-text {
+    font-size:0.78rem; color:var(--text-secondary);
+    font-family:'JetBrains Mono',monospace; letter-spacing:0.5px;
+  }
+  .footer-dots { display:flex; gap:8px; }
+  .fdot {
+    width:6px; height:6px; border-radius:50%;
+    background:var(--accent-blue); opacity:0.4;
+    animation: blink 1.8s ease-in-out infinite;
+  }
+  .fdot:nth-child(2) { animation-delay:0.3s; opacity:0.6; background:var(--accent-cyan);}
+  .fdot:nth-child(3) { animation-delay:0.6s; opacity:0.4; background:var(--accent-green);}
+  @keyframes blink { 0%,100%{transform:scale(1)} 50%{transform:scale(1.5); opacity:1;} }
+
+  /* ─── GRID BACKGROUND ─── */
+  .grid-bg {
+    position:absolute; inset:0; pointer-events:none; z-index:0;
+    background-image:
+      linear-gradient(rgba(0,200,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,200,255,0.03) 1px, transparent 1px);
+    background-size: 50px 50px;
+  }
+
+  /* ─── SCROLL REVEAL ─── */
+  .reveal {
+    opacity:0; transform:translateY(30px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+  .reveal.visible {
+    opacity:1; transform:translateY(0);
+  }
+  .reveal-delay-1 { transition-delay:0.1s; }
+  .reveal-delay-2 { transition-delay:0.2s; }
+  .reveal-delay-3 { transition-delay:0.3s; }
+  .reveal-delay-4 { transition-delay:0.4s; }
+  .reveal-delay-5 { transition-delay:0.5s; }
+  .reveal-delay-6 { transition-delay:0.6s; }
+
+  @media(max-width:900px){
+    nav { padding:16px 24px; }
+    .nav-links { display:none; }
+    section { padding:70px 24px; }
+    .overview-grid, .study-layout, .tech-grid, .outcomes-grid { grid-template-columns:1fr; }
+    .team-card { flex-direction:column; }
+    .hero-stats { flex-wrap:wrap; gap:30px; padding:30px 24px; }
+    footer { padding:40px 24px; flex-direction:column; text-align:center; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">BCI·FES System</div>
+  <div class="nav-links">
+    <a href="#overview">Overview</a>
+    <a href="#pipeline">Pipeline</a>
+    <a href="#technology">Technology</a>
+    <a href="#study">Study Design</a>
+    <a href="#outcomes">Outcomes</a>
+    <a href="#team">Team</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <canvas id="neural-canvas"></canvas>
+
+  <div class="eeg-wave-wrapper">
+    <svg class="eeg-svg" viewBox="0 0 1440 60" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+      <polyline id="eeg-line" points="" fill="none" stroke="rgba(0,200,255,0.7)" stroke-width="1.8"/>
+    </svg>
+  </div>
+
+  <div class="hero-content">
+    <div class="hero-badge">NEUROSCIENCE · BCI · REHABILITATION · 2024–2025</div>
+    <h1 class="hero-title">
+      Brain-Signal-Driven Hand<br/>Stimulation System
+    </h1>
+    <p class="hero-subtitle">
+      A personalized rehabilitation platform for stroke patients using a wearable neuro-muscular interface — bridging thought, technology, and recovery through real-time EEG-FES closed-loop integration.
+    </p>
+    <div class="hero-cta">
+      <a href="#pipeline" class="btn-primary">Explore the System</a>
+      <a href="#overview" class="btn-outline">Learn More</a>
+    </div>
+  </div>
+
+  <div class="hero-stats">
+    <div class="stat-item">
+      <span class="stat-num">13</span>
+      <span class="stat-label">Pipeline Stages</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-num">3</span>
+      <span class="stat-label">Core Tech Layers</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-num">EEG</span>
+      <span class="stat-label">Motor Cortex Signal</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-num">FES</span>
+      <span class="stat-label">Muscle Activation</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-num">AI</span>
+      <span class="stat-label">LDA + SVM</span>
+    </div>
+  </div>
+</section>
+
+<!-- OVERVIEW -->
+<section id="overview">
+  <div class="grid-bg"></div>
+  <div style="position:relative;z-index:1">
+    <span class="section-label reveal">System Overview</span>
+    <h2 class="section-title reveal reveal-delay-1">How the System Works</h2>
+    <div class="section-divider reveal reveal-delay-2"></div>
+
+    <div class="overview-grid">
+      <div class="overview-text reveal reveal-delay-2">
+        <p>
+          The BCI-FES system initiates when a stroke patient imagines or attempts to move their hand. This generates measurable electrical activity in the motor cortex, captured non-invasively through scalp EEG electrodes placed at positions C3 and C4.
+        </p>
+        <p>
+          The raw neural signal is then processed and cleaned to remove noise and artifacts. Machine learning algorithms — Linear Discriminant Analysis (LDA) and Support Vector Machines (SVM) — classify movement intent from key features like Mu and Beta Event-Related Desynchronization (ERD).
+        </p>
+        <p>
+          When motor intent is confirmed, the Functional Electrical Stimulation (FES) device activates, delivering precise electrical pulses to the forearm muscles. This causes actual hand movement — creating a closed-loop feedback system that drives neuroplasticity and rebuilds brain-muscle connectivity.
+        </p>
+      </div>
+
+      <div class="overview-visual reveal reveal-delay-3">
+        <div class="flow-chain">
+          <div class="flow-item" style="animation-delay:0.1s">
+            <div class="flow-icon">🧠</div>
+            <div class="flow-text">Motor Cortex — Intent Generation</div>
+          </div>
+          <div class="flow-arrow">↓</div>
+          <div class="flow-item" style="animation-delay:0.2s">
+            <div class="flow-icon">📡</div>
+            <div class="flow-text">EEG Electrodes C3 / C4</div>
+          </div>
+          <div class="flow-arrow">↓</div>
+          <div class="flow-item" style="animation-delay:0.3s">
+            <div class="flow-icon">⚙️</div>
+            <div class="flow-text">Signal Preprocessing & Filtering</div>
+          </div>
+          <div class="flow-arrow">↓</div>
+          <div class="flow-item" style="animation-delay:0.4s">
+            <div class="flow-icon">🔬</div>
+            <div class="flow-text">Feature Extraction — Mu / Beta ERD</div>
+          </div>
+          <div class="flow-arrow">↓</div>
+          <div class="flow-item" style="animation-delay:0.5s">
+            <div class="flow-icon">🤖</div>
+            <div class="flow-text">AI Classification — LDA + SVM</div>
+          </div>
+          <div class="flow-arrow">↓</div>
+          <div class="flow-item" style="animation-delay:0.6s">
+            <div class="flow-icon">⚡</div>
+            <div class="flow-text">FES Device — Muscle Activation</div>
+          </div>
+          <div class="flow-arrow">↓</div>
+          <div class="flow-item" style="animation-delay:0.7s">
+            <div class="flow-icon">🔁</div>
+            <div class="flow-text">Sensory Feedback → Neuroplasticity</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PIPELINE -->
+<section id="pipeline">
+  <div class="grid-bg"></div>
+  <div style="position:relative;z-index:1">
+    <span class="section-label reveal">Detailed Workflow</span>
+    <h2 class="section-title reveal reveal-delay-1">13-Stage Processing Pipeline</h2>
+    <div class="section-divider reveal reveal-delay-2"></div>
+    <p class="section-desc reveal reveal-delay-2">
+      Every rehabilitation session flows through a precisely orchestrated sequence of stages — from neural signal capture to physical movement and adaptive brain rewiring.
+    </p>
+
+    <div class="pipeline-grid">
+
+      <div class="pipeline-card reveal reveal-delay-1">
+        <div class="card-number">01</div>
+        <span class="card-step">Stage 01 · Setup</span>
+        <span class="card-icon">🧪</span>
+        <div class="card-title">Study Design & Participants</div>
+        <p class="card-desc">A controlled experimental design includes stroke patients and healthy controls. Patients receive BCI-FES intervention; healthy participants provide reference EEG patterns for model training and comparison.</p>
+        <span class="card-tag">Controlled Design</span>
+      </div>
+
+      <div class="pipeline-card reveal reveal-delay-2">
+        <div class="card-number">02</div>
+        <span class="card-step">Stage 02 · Hardware</span>
+        <span class="card-icon">🔌</span>
+        <div class="card-title">System Setup & Integration</div>
+        <p class="card-desc">EEG electrodes placed over motor cortex (C3, C4) connect to BioAmp + Arduino + NeuroPlayGround Lite. The FES device is linked to forearm muscles, creating a bidirectional brain-to-muscle pathway.</p>
+        <span class="card-tag">Hardware Integration</span>
+      </div>
+
+      <div class="pipeline-card reveal reveal-delay-3">
+        <div class="card-number">03</div>
+        <span class="card-step">Stage 03 · Intention</span>
+        <span class="card-icon">💭</span>
+        <div class="card-title">Motor Intention Generation</div>
+        <p class="card-desc">The patient performs motor imagery or attempts movement, activating the motor cortex. This produces EEG changes — particularly Mu and Beta ERD — representing the neural signature of intention.</p>
+        <span class="card-tag">Motor Imagery</span>
+      </div>
+
+      <div class="pipeline-card reveal reveal-delay-4">
+        <div class="card-number">04</div>
+        <span class="card-step">Stage 04 · Capture</span>
+        <span class="card-icon">📡</span>
+        <div class="card-title">EEG Signal Acquisition</div>
+        <p class="card-desc">The EEG system captures brain signals through scalp electrodes. The raw signal contains both meaningful neural data and environmental noise requiring separation and purification.</p>
+        <span class="card-tag">Signal Capture</span>
+      </div>
+
+      <div class="pipeline-card reveal reveal-delay-5">
+        <div class="card-number">05</div>
+        <span class="card-step">Stage 05 · Cleaning</span>
+        <span class="card-icon">🧹</span>
+        <div class="card-title">Signal Preprocessing</div>
+        <p class="card-desc">The raw signal is cleaned using advanced filtering and artifact removal techniques to eliminate noise, isolate relevant frequency bands, and produce a clean, analysis-ready signal.</p>
+        <span class="card-tag">Noise Removal</span>
+      </div>
+
+      <div class="pipeline-card reveal reveal-delay-6">
+        <div class="card-number">06</div>
+        <span class="card-step">Stage 06 · Features</span>
+        <span class="card-icon">📊</span>
+        <div class="card-title">Feature Extraction</div>
+        <p class="card-desc">Key features including Mu power, Beta power, and ERD (Event-Related Desynchronization) are extracted from the clean signal to represent motor intention in a precise, measurable form.</p>
+        <span class="card-tag">Mu · Beta · ERD</span>
+      </div>
+
+      <div class="pipeline-card reveal reveal-delay-1">
+        <div class="card-number">07</div>
+        <span class="card-step">Stage 07 · AI</span>
+        <span class="card-icon">🤖</span>
+        <div class="card-title">Machine Learning Classification</div>
+        <p class="card-desc">Extracted features are analyzed by LDA (Linear Discriminant Analysis) and SVM (Support Vector Machine) to classify the signal as either active motor intention or resting state.</p>
+        <span class="card-tag">LDA · SVM</span>
+      </div>
+
+      <div class="pipeline-card reveal reveal-delay-2">
+        <div class="card-number">08</div>
+        <span class="card-step">Stage 08 · Decision</span>
+        <span class="card-icon">⚖️</span>
+        <div class="card-title">Decision Execution</div>
+        <p class="card-desc">A binary decision is made based on classification results. If movement intention is detected, the system proceeds to activation. Otherwise, no action is taken — ensuring safety and precision.</p>
+        <span class="card-tag">YES / NO Gate</span>
+      </div>
+
+      <div class="pipeline-card reveal reveal-delay-3">
+        <div class="card-number">09</div>
+        <span class="card-step">Stage 09 · Stimulation</span>
+        <span class="card-icon">⚡</span>
+        <div class="card-title">FES Activation & Muscle Stimulation</div>
+        <p class="card-desc">The FES device delivers precisely calibrated electrical pulses to forearm muscles, causing controlled contraction and initiating the intended hand movement with clinical precision.</p>
+        <span class="card-tag">Electrical Stimulation</span>
+      </div>
+
+      <div class="pipeline-card reveal reveal-delay-4">
+        <div class="card-number">10</div>
+        <span class="card-step">Stage 10 · Movement</span>
+        <span class="card-icon">✋</span>
+        <div class="card-title">Movement Output</div>
+        <p class="card-desc">Stimulated muscles produce actual, measurable hand movement — such as opening or extension. This is the physical manifestation of the patient's neural intent, made real by technology.</p>
+        <span class="card-tag">Physical Output</span>
+      </div>
+
+      <div class="pipeline-card reveal reveal-delay-5">
+        <div class="card-number">11</div>
+        <span class="card-step">Stage 11 · Feedback</span>
+        <span class="card-icon">🔁</span>
+        <div class="card-title">Closed-Loop Feedback</div>
+        <p class="card-desc">The patient receives real-time visual and sensory feedback from the produced movement. This feedback is transmitted back to the brain, completing the closed-loop and reinforcing neural pathways.</p>
+        <span class="card-tag">Closed Loop</span>
+      </div>
+
+      <div class="pipeline-card reveal reveal-delay-6">
+        <div class="card-number">12</div>
+        <span class="card-step">Stage 12 · Adaptation</span>
+        <span class="card-icon">🧬</span>
+        <div class="card-title">Neuroplastic Adaptation</div>
+        <p class="card-desc">Repeated therapy cycles progressively strengthen neural pathways through neuroplasticity mechanisms. The brain literally rewires itself, re-establishing lost motor connections step by step.</p>
+        <span class="card-tag">Neuroplasticity</span>
+      </div>
+
+      <div class="pipeline-card reveal reveal-delay-1" style="grid-column: 1 / -1; max-width: 580px; margin:0 auto;">
+        <div class="card-number">13</div>
+        <span class="card-step">Stage 13 · Evaluation</span>
+        <span class="card-icon">📋</span>
+        <div class="card-title">Post-Treatment Evaluation</div>
+        <p class="card-desc">Patients are reassessed using the Fugl-Meyer Assessment for Upper Extremity (FMA-UE) and grip strength measurements. Results are compared against baseline to quantify rehabilitation progress and system effectiveness.</p>
+        <span class="card-tag">FMA-UE · Grip Strength · Baseline Comparison</span>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- TECHNOLOGY -->
+<section id="technology">
+  <div class="grid-bg"></div>
+  <div style="position:relative;z-index:1">
+    <span class="section-label reveal">Core Technology Stack</span>
+    <h2 class="section-title reveal reveal-delay-1">Hardware, Software & Intelligence</h2>
+    <div class="section-divider reveal reveal-delay-2"></div>
+
+    <div class="tech-grid">
+      <div class="tech-card reveal reveal-delay-2">
+        <div class="tech-card-accent accent-blue"></div>
+        <div class="tech-sub">NEURAL INTERFACE</div>
+        <div class="tech-header">EEG Acquisition Layer</div>
+        <ul class="tech-list">
+          <li>BioAmp Signal Amplifier</li>
+          <li>Arduino Microcontroller</li>
+          <li>NeuroPlayGround Lite Interface</li>
+          <li>C3 & C4 Motor Cortex Electrodes</li>
+          <li>Mu Band (8–12 Hz) Detection</li>
+          <li>Beta Band (13–30 Hz) Detection</li>
+          <li>ERD Event-Related Desynchronization</li>
+        </ul>
+      </div>
+
+      <div class="tech-card reveal reveal-delay-3">
+        <div class="tech-card-accent accent-green"></div>
+        <div class="tech-sub">SIGNAL INTELLIGENCE</div>
+        <div class="tech-header">AI Processing Layer</div>
+        <ul class="tech-list">
+          <li>Bandpass Filtering & Artifact Removal</li>
+          <li>Feature Extraction (Mu, Beta, ERD)</li>
+          <li>Linear Discriminant Analysis (LDA)</li>
+          <li>Support Vector Machine (SVM)</li>
+          <li>Binary Intent Classification</li>
+          <li>Real-time Processing Pipeline</li>
+          <li>Personalized Model Training</li>
+        </ul>
+      </div>
+
+      <div class="tech-card reveal reveal-delay-4">
+        <div class="tech-card-accent accent-purple"></div>
+        <div class="tech-sub">MUSCLE RESTORATION</div>
+        <div class="tech-header">FES Stimulation Layer</div>
+        <ul class="tech-list">
+          <li>Functional Electrical Stimulation Device</li>
+          <li>Forearm Electrode Placement</li>
+          <li>Calibrated Electrical Pulse Delivery</li>
+          <li>Controlled Muscle Contraction</li>
+          <li>Hand Opening & Extension Motion</li>
+          <li>Sensory Feedback Loop Integration</li>
+          <li>Neuroplasticity-Driven Recovery</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STUDY DESIGN -->
+<section id="study">
+  <div class="grid-bg"></div>
+  <div style="position:relative;z-index:1">
+    <span class="section-label reveal">Research Design</span>
+    <h2 class="section-title reveal reveal-delay-1">Study Structure & Methodology</h2>
+    <div class="section-divider reveal reveal-delay-2"></div>
+
+    <div class="study-layout">
+      <div>
+        <div class="study-card reveal reveal-delay-2">
+          <div class="study-card-title"><span></span>Study Parameters</div>
+          <div class="info-row"><span class="info-key">Study Type</span><span class="info-val">Controlled Experimental</span></div>
+          <div class="info-row"><span class="info-key">Primary Group</span><span class="info-val">Stroke Patients (BCI-FES)</span></div>
+          <div class="info-row"><span class="info-key">Control Group</span><span class="info-val">Healthy Participants</span></div>
+          <div class="info-row"><span class="info-key">Baseline Tools</span><span class="info-val">FMA-UE + Grip Strength</span></div>
+          <div class="info-row"><span class="info-key">EEG Channels</span><span class="info-val">C3, C4 (Motor Cortex)</span></div>
+          <div class="info-row"><span class="info-key">Signal System</span><span class="info-val">BioAmp + Arduino</span></div>
+          <div class="info-row"><span class="info-key">AI Classifiers</span><span class="info-val">LDA + SVM</span></div>
+          <div class="info-row"><span class="info-key">Project Year</span><span class="info-val">2024 – 2025</span></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="study-card reveal reveal-delay-3">
+          <div class="study-card-title"><span></span>Patient Mental Map Flow</div>
+          <div class="mental-map-box">
+            Patient vs Healthy<br/>
+            → Baseline Assessment<br/>
+            → Reference EEG Data<br/>
+            → BCI-FES Intervention<br/>
+            → Repeated Therapy Cycles<br/>
+            → Neural Pathway Strengthening<br/>
+            → Post-Treatment Re-evaluation<br/>
+            → Compare vs Baseline<br/>
+            → Measurable Improvement
+          </div>
+        </div>
+        <div class="study-card reveal reveal-delay-4" style="margin-top:24px">
+          <div class="study-card-title"><span></span>Global System Mental Map</div>
+          <div class="mental-map-box" style="color:var(--accent-green)">
+            Brain → Signal → Clean → Analyze<br/>
+            → Decide → Stimulate → Move<br/>
+            → Feedback → Adapt → Improve
+          </div>
+          <p style="font-size:0.83rem;color:var(--text-secondary);margin-top:18px;line-height:1.75;font-weight:300;">
+            The system transforms intention into movement, and movement back into learning — creating a continuous loop that systematically rebuilds motor function.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- OUTCOMES -->
+<section id="outcomes">
+  <div class="grid-bg"></div>
+  <div style="position:relative;z-index:1">
+    <span class="section-label reveal">Clinical Impact</span>
+    <h2 class="section-title reveal reveal-delay-1">Expected Outcomes & Evaluation</h2>
+    <div class="section-divider reveal reveal-delay-2"></div>
+
+    <div class="outcomes-grid">
+      <div class="outcome-card reveal reveal-delay-2">
+        <span class="outcome-number">FMA-UE</span>
+        <div class="outcome-label">Upper Extremity Assessment</div>
+        <p class="outcome-desc">The Fugl-Meyer Assessment for Upper Extremity serves as the primary clinical measure, evaluating motor function, sensation, balance, and joint function before and after the BCI-FES intervention.</p>
+      </div>
+      <div class="outcome-card reveal reveal-delay-3">
+        <span class="outcome-number">ERD</span>
+        <div class="outcome-label">Neural Intent Biomarker</div>
+        <p class="outcome-desc">Mu and Beta Event-Related Desynchronization patterns serve as reliable neural biomarkers for detecting motor intention — the foundational trigger that activates the entire rehabilitation pipeline.</p>
+      </div>
+      <div class="outcome-card reveal reveal-delay-4">
+        <span class="outcome-number">Loop</span>
+        <div class="outcome-label">Closed-Loop Neuroplasticity</div>
+        <p class="outcome-desc">The closed-loop design — where movement generates sensory feedback that returns to the brain — is the key mechanism for driving neuroplasticity and creating lasting motor recovery in stroke patients.</p>
+      </div>
+      <div class="outcome-card reveal reveal-delay-5">
+        <span class="outcome-number">↑↑</span>
+        <div class="outcome-label">Grip Strength & Motor Recovery</div>
+        <p class="outcome-desc">Grip strength testing provides a tangible, objective measure of hand motor recovery. Improvements post-intervention, compared against pre-treatment baselines, demonstrate the system's rehabilitation effectiveness.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- GLOBAL FLOW -->
+<section id="globalflow">
+  <div class="grid-bg"></div>
+  <div style="position:relative;z-index:1">
+    <span class="section-label reveal">System Architecture</span>
+    <h2 class="section-title reveal reveal-delay-1">The Complete Recovery Loop</h2>
+    <div class="section-divider reveal reveal-delay-2"></div>
+
+    <div class="global-flow-visual reveal reveal-delay-2">
+      <div class="gf-nodes">
+        <div class="gf-node">
+          <div class="gf-bubble">🧠</div>
+          <div class="gf-label">Brain</div>
+        </div>
+        <div class="gf-arrow">→</div>
+        <div class="gf-node">
+          <div class="gf-bubble">📡</div>
+          <div class="gf-label">Signal</div>
+        </div>
+        <div class="gf-arrow">→</div>
+        <div class="gf-node">
+          <div class="gf-bubble">🧹</div>
+          <div class="gf-label">Clean</div>
+        </div>
+        <div class="gf-arrow">→</div>
+        <div class="gf-node">
+          <div class="gf-bubble">🤖</div>
+          <div class="gf-label">Analyze</div>
+        </div>
+        <div class="gf-arrow">→</div>
+        <div class="gf-node">
+          <div class="gf-bubble">⚖️</div>
+          <div class="gf-label">Decide</div>
+        </div>
+        <div class="gf-arrow">→</div>
+        <div class="gf-node">
+          <div class="gf-bubble">⚡</div>
+          <div class="gf-label">Stimulate</div>
+        </div>
+        <div class="gf-arrow">→</div>
+        <div class="gf-node">
+          <div class="gf-bubble">✋</div>
+          <div class="gf-label">Move</div>
+        </div>
+        <div class="gf-arrow">→</div>
+        <div class="gf-node">
+          <div class="gf-bubble">🔁</div>
+          <div class="gf-label">Feedback</div>
+        </div>
+        <div class="gf-arrow">→</div>
+        <div class="gf-node">
+          <div class="gf-bubble">🧬</div>
+          <div class="gf-label">Adapt</div>
+        </div>
+        <div class="gf-arrow">→</div>
+        <div class="gf-node">
+          <div class="gf-bubble">📈</div>
+          <div class="gf-label">Improve</div>
+        </div>
+      </div>
+      <p class="gf-tagline">
+        <strong>The system transforms intention into movement, and movement back into learning</strong> —<br/>
+        creating a continuous loop that systematically rebuilds motor function and restores independence.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- TEAM -->
+<section id="team">
+  <div class="grid-bg"></div>
+  <div style="position:relative;z-index:1">
+    <span class="section-label reveal">Research Team</span>
+    <h2 class="section-title reveal reveal-delay-1">The People Behind the Study</h2>
+    <div class="section-divider reveal reveal-delay-2"></div>
+
+    <div class="team-card reveal reveal-delay-2">
+      <div class="team-icon">🎓</div>
+      <div class="team-info">
+        <h3>Dr. Abdulsalam</h3>
+        <div class="team-role">Principal Supervisor · Cihan University – Erbil</div>
+        <p class="team-detail">
+          This research study is conducted at the Department of Medical Biochemical Analysis, College of Health Technology, Cihan University – Erbil, under the expert supervision of Dr. Abdulsalam. The project investigates a novel Brain-Computer Interface combined with Functional Electrical Stimulation for personalized stroke rehabilitation.
+        </p>
+        <div class="team-members">
+          <span class="member-chip">Student Team</span>
+          <span class="member-chip">7 Researchers</span>
+          <span class="member-chip">Medical Biochemistry</span>
+          <span class="member-chip">Cihan University · Erbil</span>
+          <span class="member-chip">2024 – 2025</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">BCI · FES · REHABILITATION SYSTEM</div>
+  <div class="footer-text">
+    Department of Medical Biochemical Analysis · Cihan University – Erbil · 2024–2025
+  </div>
+  <div class="footer-dots">
+    <div class="fdot"></div>
+    <div class="fdot"></div>
+    <div class="fdot"></div>
+  </div>
+</footer>
+
+<script>
+// ─── NEURAL CANVAS ───────────────────────────────────────────────────────────
+const canvas = document.getElementById('neural-canvas');
+const ctx = canvas.getContext('2d');
+let nodes = [], animFrame;
+
+function resize() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', () => { resize(); initNodes(); });
+
+function initNodes() {
+  nodes = [];
+  const count = Math.floor((canvas.width * canvas.height) / 14000);
+  for (let i = 0; i < count; i++) {
+    nodes.push({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      vx: (Math.random() - 0.5) * 0.4,
+      vy: (Math.random() - 0.5) * 0.4,
+      r: Math.random() * 2 + 1,
+      pulse: Math.random() * Math.PI * 2,
+    });
+  }
+}
+initNodes();
+
+let tick = 0;
+function drawNeural() {
+  tick++;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  nodes.forEach(n => {
+    n.x += n.vx; n.y += n.vy;
+    if (n.x < 0 || n.x > canvas.width) n.vx *= -1;
+    if (n.y < 0 || n.y > canvas.height) n.vy *= -1;
+    n.pulse += 0.02;
+    const alpha = 0.5 + 0.4 * Math.sin(n.pulse);
+    ctx.beginPath();
+    ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(0,200,255,${alpha * 0.8})`;
+    ctx.fill();
+  });
+
+  const maxDist = 130;
+  for (let i = 0; i < nodes.length; i++) {
+    for (let j = i+1; j < nodes.length; j++) {
+      const dx = nodes[i].x - nodes[j].x;
+      const dy = nodes[i].y - nodes[j].y;
+      const d = Math.sqrt(dx*dx + dy*dy);
+      if (d < maxDist) {
+        const a = (1 - d/maxDist) * 0.25;
+        ctx.beginPath();
+        ctx.moveTo(nodes[i].x, nodes[i].y);
+        ctx.lineTo(nodes[j].x, nodes[j].y);
+        ctx.strokeStyle = `rgba(0,200,255,${a})`;
+        ctx.lineWidth = 0.6;
+        ctx.stroke();
+      }
+    }
+  }
+
+  animFrame = requestAnimationFrame(drawNeural);
+}
+drawNeural();
+
+// ─── EEG WAVE ────────────────────────────────────────────────────────────────
+const eegLine = document.getElementById('eeg-line');
+let eegT = 0;
+function drawEEG() {
+  eegT += 0.05;
+  const W = 1440, H = 30;
+  const pts = [];
+  for (let x = 0; x <= W; x += 8) {
+    const t = x / 80 + eegT;
+    const y = H + 12*Math.sin(t*2.1) + 6*Math.sin(t*5.3+1) + 3*Math.sin(t*9.7+2)
+              + (Math.random() < 0.02 ? (Math.random()-0.5)*30 : 0);
+    pts.push(`${x},${y}`);
+  }
+  eegLine.setAttribute('points', pts.join(' '));
+  requestAnimationFrame(drawEEG);
+}
+drawEEG();
+
+// ─── SCROLL REVEAL ───────────────────────────────────────────────────────────
+const reveals = document.querySelectorAll('.reveal');
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add('visible'); }
+  });
+}, { threshold: 0.12 });
+reveals.forEach(el => observer.observe(el));
+
+// ─── FLOW ITEMS ANIMATION ────────────────────────────────────────────────────
+const flowItems = document.querySelectorAll('.flow-item');
+const flowObs = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      const delay = parseFloat(e.target.style.animationDelay || 0) * 1000;
+      setTimeout(() => {
+        e.target.style.opacity = '1';
+        e.target.style.transform = 'translateX(0)';
+      }, delay);
+    }
+  });
+}, { threshold: 0.3 });
+flowItems.forEach(el => flowObs.observe(el));
+</script>
+</body>
+</html>
